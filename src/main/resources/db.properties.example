@@ -1,0 +1,4 @@
+# Copy to db.properties and set local credentials. Never commit db.properties.
+db.url=jdbc:mysql://localhost:3306/hostelhub_db?serverTimezone=UTC
+db.user=root
+db.password=CHANGE_ME

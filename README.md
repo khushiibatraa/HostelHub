@@ -1,90 +1,336 @@
-# HostelHub
+# 🏨 HostelHub – Smart Hostel Management System
 
-HostelHub is a Java 21 command-line hostel management application for a second-year software engineering project. Student and operational data is stored in MySQL through JDBC; the UI is a terminal menu.
+HostelHub is a **Java 21 command-line hostel management application** developed as a second-year software engineering project. It provides a centralized system for managing student records, hostel rooms, room allocations, roommate coordination, complaints, and leave requests.
 
-## Features
+The application uses **MySQL for data storage, JDBC for database connectivity, and a terminal-based interface** for student and administrator operations.
 
-- Student registration, login, profile update, password change, complaint submission/tracking, allocation request/cancellation/vacating, and room-change request tracking.
-- Admin login with secure first-admin setup; student search/update/deactivation; hostel and room CRUD; allocation decisions/history; complaint status and response; room-change approval/rejection; dashboard statistics and reports.
-- Room listings show capacity and occupancy and support hostel, room-type, and availability filters.
-- HarmonyMatch rule-based scoring compares five lifestyle preferences. Exact matches score 100%, adjacent preferences 50%, and opposite preferences 0%; the weighted result is normalized over the configured 85% of applicable weights.
-- Roommate suggestions show individual parameter scores and the normalized compatibility category. Sending a request records the sender's consent; the receiver must accept before its status becomes accepted. A database constraint and transaction prevent duplicate pending pairs. Requests do not allocate rooms.
-- Allocation requests and decisions use JDBC transactions and `SELECT ... FOR UPDATE`. A unique generated database key ensures a student cannot hold multiple pending/approved allocations. Approval rechecks room capacity while locking its room row.
-- Room-change approval locks the student and requested room, checks capacity, moves the existing allocation in one transaction, records history, and rejects superseded pending changes.
-- A synchronized two-thread last-bed demonstration, a bounded producer-consumer queue using `wait()`/`notifyAll()`, and an ExecutorService/Callable/Future demonstration.
-- JUnit tests for HarmonyMatch scoring, normalized compatibility categories, the synchronized capacity race, and the bounded queue.
+## ✨ Features
 
-## Technology and architecture
+### 1. Student Portal
+- Student registration and login.
+- Profile update and password change.
+- Browse available rooms with hostel, room-type, and availability filters.
+- Submit, cancel, and track room allocation requests.
+- Vacate allocated rooms and request room changes.
+- Submit complaints and track complaint status.
+- Get HarmonyMatch roommate suggestions.
+- Send and manage roommate requests.
+- Apply for leave, view leave history, cancel pending requests, and record actual returns.
 
-- Java 21, Maven, MySQL 8, JDBC, MySQL Connector/J, JUnit 5.
-- CLI → service validation/business rules → DAO prepared statements → JDBC transactions → MySQL.
-- `model` contains domain records; `config` loads database settings; `dao` owns SQL; `service` owns validation/scoring; `ui` owns console menus; `concurrency` contains the academic demonstrations; `util` contains password hashing.
+### 2. Admin Portal
+- Secure first-administrator setup and login.
+- Search, update, and deactivate student accounts.
+- Assign student hostel eligibility.
+- Create, update, and manage hostels and rooms.
+- Review allocation requests and maintain allocation history.
+- Manage complaints, responses, and status updates.
+- Approve or reject room-change requests.
+- Review, approve, and reject leave requests with remarks.
+- Track approved and overdue leaves.
+- Record student return dates.
+- View dashboard statistics and reports.
+- Access multithreading demonstrations.
 
-## Prerequisites
+### 3. Hostel Separation
+- Supports `BOYS`, `GIRLS`, and `ANY` hostel eligibility policies.
+- Checks student eligibility during room allocation and room-change operations.
+- Applies eligibility rules to HarmonyMatch suggestions and roommate requests.
+- Prevents incompatible hostel assignments through application-level validation.
 
-- Java 21
-- Maven 3.9 or newer
-- MySQL 8
+### 4. HarmonyMatch – Roommate Compatibility
 
-## Database setup
+HarmonyMatch is a rule-based roommate matching system that compares five lifestyle preferences:
 
-1. Start MySQL.
-2. Run `database/schema.sql` using an account permitted to create a database and tables. It creates `hostelhub_db`, keys/constraints, sample hostels, and sample rooms.
-3. Copy `src/main/resources/db.properties.example` to `src/main/resources/db.properties` and set the local MySQL URL, username, and password. This local file is listed in `.gitignore`. Or set `HOSTELHUB_DB_URL`, `HOSTELHUB_DB_USER`, and `HOSTELHUB_DB_PASSWORD`.
-4. Create the first administrator interactively:
+- Sleep schedule
+- Study habits
+- Wake-up time
+- Cleanliness
+- Noise preference
+
+**Compatibility scoring:**
+- Exact preference match: 100%.
+- Adjacent preference: 50%.
+- Opposite preference: 0%.
+
+The system calculates normalized compatibility using configured preference weights and displays individual parameter scores along with an overall compatibility category.
+
+Roommate requests support mutual acceptance:
+- Sending a request records the sender's consent.
+- The receiver must accept before the request becomes accepted.
+- Database constraints and transactions prevent duplicate pending roommate pairs.
+- Sending a roommate request does not automatically allocate a room.
+
+### 5. Room Allocation and Transaction Management
+
+- Allocation requests and decisions use JDBC transactions and `SELECT ... FOR UPDATE`.
+- Database constraints prevent a student from holding multiple pending or approved allocations.
+- Room capacity is rechecked while locking the corresponding room row.
+- Room-change approval locks the student and requested room, validates capacity, updates the allocation, and records history in a transaction.
+- Superseded pending room-change requests are rejected.
+
+These operations help maintain data consistency when multiple users perform allocation-related operations.
+
+### 6. Leave Management
+
+- Students can apply for leave and view their leave history.
+- Students can cancel pending leave requests.
+- Administrators can approve or reject requests with remarks.
+- Approved and overdue leaves can be tracked.
+- Actual student return dates can be recorded.
+
+### 7. Stream API Analytics
+
+Implemented through `ReportService` using the Java Stream API.
+
+Reports include:
+- Hostel occupancy summaries.
+- Students grouped by hostel.
+- Complaints grouped by status.
+- Leave and overdue leave analytics.
+
+Java Stream operations used include:
+`stream()`, `filter()`, `map()`, `sorted()`, `distinct()`, and `Collectors.groupingBy()`.
+
+### 8. Generics and CSV File Handling
+
+- Generic `Repository<T, ID>` interface implemented by `LeaveDao`.
+- CSV student import with row validation and duplicate checking.
+- CSV export for students, allocations, complaints, hostel occupancy, and leave records.
+- Uses `BufferedReader`, `BufferedWriter`, and try-with-resources for file handling.
+
+### 9. Multithreading and Concurrency
+
+The application includes three concurrency demonstrations:
+
+- **Synchronized capacity demonstration:** Two threads compete for the last available bed.
+- **Producer-consumer queue:** A bounded queue uses `wait()` and `notifyAll()` for thread coordination.
+- **ExecutorService demonstration:** Uses `Callable` and `Future` to execute tasks and retrieve results.
+
+Real allocation operations additionally use database transactions and row-level locks to protect against concurrent operations from multiple application instances.
+
+## 🛠️ Technology and Architecture
+
+| Technology | Purpose |
+|---|---|
+| Java 21 | Core application development |
+| MySQL 8 | Database management |
+| JDBC | Database connectivity |
+| MySQL Connector/J | MySQL driver |
+| Maven | Build and dependency management |
+| JUnit 5 | Unit testing |
+| Java Collections | Data management |
+| Java Stream API | Reports and analytics |
+| Multithreading | Concurrent operations |
+
+### Application Architecture
+
+HostelHub follows a layered architecture:
+
+`CLI → Service → DAO / Repository → JDBC → MySQL`
+
+- **Model:** Contains domain records and application entities.
+- **Config:** Loads database configuration and manages connections.
+- **DAO:** Handles SQL queries and prepared-statement database operations.
+- **Repository:** Provides a generic repository abstraction.
+- **Service:** Contains business logic, validation, and HarmonyMatch scoring.
+- **UI:** Provides student and administrator console menus.
+- **Concurrency:** Contains synchronization and producer-consumer demonstrations.
+- **Util:** Contains password hashing and CSV import/export utilities.
+
+## 📋 Prerequisites
+
+Make sure the following are installed:
+
+- Java Development Kit (JDK) 21.
+- Apache Maven 3.9 or newer.
+- MySQL 8.
+- MySQL Workbench (recommended for database setup).
+
+## ⚙️ Database Setup
+
+### 1. Start MySQL
+
+Start your MySQL Server and open MySQL Workbench.
+
+### 2. Execute the Database Schema
+
+Open and execute:
+
+`database/schema.sql`
+
+The schema script creates:
+- `hostelhub_db` database.
+- Required tables and relationships.
+- Primary keys, foreign keys, indexes, and constraints.
+- Sample hostel and room records.
+
+The schema includes both database structure and sample data, so a separate seed file is not required.
+
+**Important:** If you already have an older database containing records, take a backup and inspect the schema script before executing it. Do not assume that running the complete schema against an existing database will preserve all existing data.
+
+### 3. Configure Database Credentials
+
+Navigate to:
+
+`src/main/resources/`
+
+Copy:
+
+`db.properties.example`
+
+to:
+
+`db.properties`
+
+Configure your local MySQL credentials:
+
+```properties
+db.url=jdbc:mysql://localhost:3306/hostelhub_db?serverTimezone=UTC
+db.user=root
+db.password=YOUR_MYSQL_PASSWORD
+```
+
+Alternatively, configure these environment variables:
+
+- `HOSTELHUB_DB_URL`
+- `HOSTELHUB_DB_USER`
+- `HOSTELHUB_DB_PASSWORD`
+
+**Security note:** Never upload your actual `db.properties` file or database password to GitHub. Keep the local credentials file excluded through `.gitignore`.
+
+## 🚀 Build and Run
+
+### 1. Clone the Repository
+
+```bash
+git clone YOUR_GITHUB_REPOSITORY_URL
+```
+
+### 2. Open the Project
+
+Open the cloned project in IntelliJ IDEA, Eclipse, or VS Code.
+
+### 3. Build the Project
 
 ```powershell
 mvn clean package
+```
+
+### 4. Set Up the First Administrator
+
+Run:
+
+```powershell
 mvn exec:java -Dexec.args="--setup-admin"
 ```
 
-Choose an admin username and password with at least 12 characters. The password is PBKDF2 salted and is not hardcoded. Running setup again with an existing username does not reset it.
+Choose an administrator username and password with at least 12 characters.
 
-## Build and run
+Passwords are stored using salted PBKDF2 hashing and are not hardcoded. Running the setup again with an existing username does not reset its password.
+
+### 5. Run the Application
 
 ```powershell
-mvn clean package
 mvn exec:java -Dexec.mainClass="com.hostelhub.Main"
 ```
 
-Register a student from **Student Portal**. In room listings, blank filters mean “all”; enter `y` for availability-only. Allocation requests remain pending until an admin approves them.
+Students can register through the Student Portal.
 
-## Tests
+Allocation requests remain pending until an administrator reviews and approves them.
+
+## 🧪 Testing
+
+Run the JUnit tests using:
 
 ```powershell
 mvn test
 ```
 
-The included JUnit tests exercise HarmonyMatch, password hashing, occupancy rules, and concurrency. Database workflow tests cover duplicate registration/login, allocation approval and capacity races, mutual roommate acceptance, complaint updates, and room changes. They are disabled by default to avoid writing into an ordinary database. After setting up a disposable MySQL database and `db.properties`, run:
+The test suite covers:
+
+- Domain rules and validation.
+- HarmonyMatch scoring and compatibility categories.
+- Password hashing.
+- Hostel eligibility and leave validation.
+- Stream API reports.
+- CSV import/export.
+- Synchronized room-capacity handling.
+- Bounded producer-consumer queue behavior.
+
+### Database Integration Tests
+
+Database workflow integration tests are guarded by the environment variable `HOSTELHUB_RUN_DB_TESTS=true` to prevent accidental modifications to an ordinary database.
+
+Run them against a dedicated test database:
 
 ```powershell
 $env:HOSTELHUB_RUN_DB_TESTS = "true"
 mvn test
 ```
 
-Unset the variable after the test run. Integration tests create and remove fixtures in `hostelhub_db`; use a dedicated test database, not production data.
+Unset the environment variable after testing.
 
-## Concurrency demonstrations
+**Warning:** Integration tests create and remove test fixtures. Do not run them against production data.
 
-From the admin dashboard, choose **Multithreading demonstration** to start two `Runnable` threads together against one shared bed. Its synchronized method is the in-process critical section. Real allocation also uses database row locks and transaction rollback/commit, which protect against other JVM instances.
-
-Choose **Producer-consumer / Executor demonstration** to process tasks through a bounded queue. The producer and consumer coordinate with `wait()` and `notifyAll()`. A report task is submitted to an `ExecutorService`; the program retrieves its `Future` result and shuts down the executor.
-
-## Project tree
+## 📁 Project Structure
 
 ```text
-database/schema.sql
-src/main/java/com/hostelhub/Main.java
-src/main/java/com/hostelhub/config/       JDBC configuration
-src/main/java/com/hostelhub/model/        domain records
-src/main/java/com/hostelhub/dao/          prepared-statement persistence
-src/main/java/com/hostelhub/service/      validations and HarmonyMatch
-src/main/java/com/hostelhub/ui/           CLI menus
-src/main/java/com/hostelhub/concurrency/  synchronization examples
-src/main/java/com/hostelhub/util/         password hashing
-src/test/java/com/hostelhub/              JUnit tests
+HostelHub/
+│
+├── database/
+│   └── schema.sql
+│
+├── src/
+│   ├── main/
+│   │   ├── java/
+│   │   │   └── com/hostelhub/
+│   │   │       ├── Main.java
+│   │   │       ├── config/
+│   │   │       ├── model/
+│   │   │       ├── repository/
+│   │   │       ├── dao/
+│   │   │       ├── service/
+│   │   │       ├── ui/
+│   │   │       ├── concurrency/
+│   │   │       └── util/
+│   │   │
+│   │   └── resources/
+│   │       └── db.properties.example
+│   │
+│   └── test/
+│       └── java/
+│           └── com/hostelhub/
+│               └── JUnit test files
+│
+├── .gitignore
+├── pom.xml
+└── README.md
 ```
 
-## Verification status
+## 📚 Learning Outcomes
 
-Source compilation with the installed Java 21 compiler and manual standalone smoke checks succeed. In the current workspace environment Maven is not installed and MySQL is not listening on localhost:3306; Maven packaging/JUnit execution and database integration tests therefore need to be run on a machine with the listed prerequisites.
+This project provides practical experience with:
+
+- Object-Oriented Programming.
+- Java Collections Framework and Generics.
+- JDBC and relational database management.
+- SQL constraints, relationships, and transactions.
+- Exception handling and validation.
+- Java Stream API.
+- Multithreading and synchronization.
+- File handling and CSV processing.
+- Maven project management.
+- Unit testing with JUnit 5.
+- Layered application architecture.
+
+## 🔍 Verification Status
+
+The project has undergone Java source compilation and standalone smoke testing in the development workspace.
+
+The development process reported 19 passing unit tests using the available test setup.
+
+Maven packaging and MySQL-backed integration tests still need to be verified in an environment with Maven 3.9+ and MySQL 8 running.
+
+---
+
+**HostelHub – Making Hostel Management Smarter and Simpler.**

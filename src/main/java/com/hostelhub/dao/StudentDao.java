@@ -1,6 +1,8 @@
 package com.hostelhub.dao;
 
 import com.hostelhub.config.DatabaseConnection;
+import com.hostelhub.model.HostelPolicy;
+import com.hostelhub.model.Student;
 import com.hostelhub.util.PasswordUtil;
 
 import java.sql.Connection;
@@ -8,16 +10,25 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 /** Reads and updates student accounts in MySQL. */
 public class StudentDao {
 
     public long register(String name, String registrationNumber, String email,
                          String phone, String password) throws SQLException {
+        return register(name, registrationNumber, email, phone, password, HostelPolicy.ANY);
+    }
+
+    public long register(String name, String registrationNumber, String email,
+                         String phone, String password, String hostelEligibility) throws SQLException {
+        String normalizedEligibility = HostelPolicy.normalize(hostelEligibility);
         String sql = "INSERT INTO students "
-                + "(full_name, registration_no, email, phone, password_hash) "
-                + "VALUES (?, ?, ?, ?, ?)";
+                + "(full_name, registration_no, email, phone, hostel_eligibility, password_hash) "
+                + "VALUES (?, ?, ?, ?, ?, ?)";
 
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(
@@ -26,7 +37,8 @@ public class StudentDao {
             statement.setString(2, registrationNumber);
             statement.setString(3, email.toLowerCase(Locale.ROOT));
             statement.setString(4, phone);
-            statement.setString(5, PasswordUtil.hash(password));
+            statement.setString(5, normalizedEligibility);
+            statement.setString(6, PasswordUtil.hash(password));
             statement.executeUpdate();
 
             try (ResultSet keys = statement.getGeneratedKeys()) {
@@ -58,7 +70,7 @@ public class StudentDao {
     }
 
     public String profile(long studentId) throws SQLException {
-        String sql = "SELECT full_name, registration_no, email, phone "
+        String sql = "SELECT full_name, registration_no, email, phone, hostel_eligibility "
                 + "FROM students WHERE id = ?";
 
         try (Connection connection = DatabaseConnection.getConnection();
@@ -72,9 +84,50 @@ public class StudentDao {
                 return results.getString("full_name") + " | "
                         + results.getString("registration_no") + " | "
                         + results.getString("email") + " | "
-                        + results.getString("phone");
+                        + results.getString("phone") + " | Eligibility: "
+                        + results.getString("hostel_eligibility");
             }
         }
+    }
+
+    public Optional<Student> findById(long studentId) throws SQLException {
+        String sql = "SELECT id, full_name, registration_no, email, phone, hostel_eligibility, active "
+                + "FROM students WHERE id = ?";
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setLong(1, studentId);
+            try (ResultSet rs = statement.executeQuery()) {
+                if (!rs.next()) {
+                    return Optional.empty();
+                }
+                return Optional.of(mapStudent(rs));
+            }
+        }
+    }
+
+    public List<Student> findAll() throws SQLException {
+        String sql = "SELECT id, full_name, registration_no, email, phone, hostel_eligibility, active "
+                + "FROM students ORDER BY id";
+        List<Student> list = new ArrayList<>();
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet rs = statement.executeQuery()) {
+            while (rs.next()) {
+                list.add(mapStudent(rs));
+            }
+        }
+        return list;
+    }
+
+    private Student mapStudent(ResultSet rs) throws SQLException {
+        return new Student(
+                rs.getLong("id"),
+                rs.getString("full_name"),
+                rs.getString("registration_no"),
+                rs.getString("email"),
+                rs.getString("phone"),
+                rs.getString("hostel_eligibility"),
+                rs.getBoolean("active"));
     }
 
     public void updateProfile(long studentId, String name, String email, String phone)

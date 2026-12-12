@@ -1,6 +1,7 @@
 package com.hostelhub.dao;
 
 import com.hostelhub.config.DatabaseConnection;
+import com.hostelhub.model.HostelPolicy;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -62,7 +63,7 @@ public class AdminDao {
     }
 
     public void students(String searchText) throws SQLException {
-        String sql = "SELECT id, full_name, registration_no, email, phone, active, created_at "
+        String sql = "SELECT id, full_name, registration_no, email, phone, hostel_eligibility, active, created_at "
                 + "FROM students WHERE full_name LIKE ? OR registration_no LIKE ? "
                 + "ORDER BY full_name";
 
@@ -74,12 +75,21 @@ public class AdminDao {
 
             try (ResultSet results = statement.executeQuery()) {
                 while (results.next()) {
-                    System.out.printf("%d | %s | %s | %s | %s | active=%s%n",
+                    System.out.printf("%d | %s | %s | %s | %s | eligibility=%s | active=%s%n",
                             results.getLong("id"), results.getString("full_name"),
                             results.getString("registration_no"), results.getString("email"),
-                            results.getString("phone"), results.getBoolean("active"));
+                            results.getString("phone"), results.getString("hostel_eligibility"),
+                            results.getBoolean("active"));
                 }
             }
+        }
+    }
+
+    public void assignHostelEligibility(long studentId, String eligibility) throws SQLException {
+        String normalized = HostelPolicy.normalize(eligibility);
+        String sql = "UPDATE students SET hostel_eligibility = ? WHERE id = ?";
+        if (runUpdate(sql, normalized, studentId) == 0) {
+            throw new SQLException("Student not found.");
         }
     }
 
@@ -108,14 +118,16 @@ public class AdminDao {
     }
 
     public void addHostel(String name, String address, String policy) throws SQLException {
+        String normalizedPolicy = HostelPolicy.normalize(policy);
         String sql = "INSERT INTO hostels(name, address, gender_policy) VALUES (?, ?, ?)";
-        runUpdate(sql, name.trim(), address.trim(), policy.trim());
+        runUpdate(sql, name.trim(), address.trim(), normalizedPolicy);
     }
 
     public void updateHostel(long hostelId, String name, String address, String policy)
             throws SQLException {
+        String normalizedPolicy = HostelPolicy.normalize(policy);
         String sql = "UPDATE hostels SET name = ?, address = ?, gender_policy = ? WHERE id = ?";
-        if (runUpdate(sql, name.trim(), address.trim(), policy.trim(), hostelId) == 0) {
+        if (runUpdate(sql, name.trim(), address.trim(), normalizedPolicy, hostelId) == 0) {
             throw new SQLException("Hostel not found.");
         }
     }
@@ -239,10 +251,14 @@ public class AdminDao {
                 RoomChangeDetails change = lockPendingRoomChange(connection, requestId);
 
                 if (approve) {
-                    lockStudent(connection, change.studentId());
+                    String studentEligibility = lockStudent(connection, change.studentId());
                     long allocationId = findCurrentAllocation(connection, change);
-                    int capacity = lockRoomAndGetCapacity(connection, change.requestedRoomId());
-                    if (countOccupants(connection, change.requestedRoomId()) >= capacity) {
+                    RoomPolicyInfo roomInfo = lockRoomAndGetInfo(connection, change.requestedRoomId());
+                    if (!HostelPolicy.isHostelCompatible(studentEligibility, roomInfo.genderPolicy())) {
+                        throw new SQLException("Hostel eligibility mismatch: student (" + studentEligibility
+                                + ") cannot move to a " + roomInfo.genderPolicy() + " hostel.");
+                    }
+                    if (countOccupants(connection, change.requestedRoomId()) >= roomInfo.capacity()) {
                         throw new SQLException("Requested room is full.");
                     }
 
@@ -278,14 +294,15 @@ public class AdminDao {
         }
     }
 
-    private void lockStudent(Connection connection, long studentId) throws SQLException {
+    private String lockStudent(Connection connection, long studentId) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(
-                "SELECT id FROM students WHERE id = ? FOR UPDATE")) {
+                "SELECT hostel_eligibility FROM students WHERE id = ? FOR UPDATE")) {
             statement.setLong(1, studentId);
             try (ResultSet results = statement.executeQuery()) {
                 if (!results.next()) {
                     throw new SQLException("Student not found.");
                 }
+                return results.getString("hostel_eligibility");
             }
         }
     }
@@ -306,15 +323,16 @@ public class AdminDao {
         }
     }
 
-    private int lockRoomAndGetCapacity(Connection connection, long roomId) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(
-                "SELECT capacity FROM rooms WHERE id = ? FOR UPDATE")) {
+    private RoomPolicyInfo lockRoomAndGetInfo(Connection connection, long roomId) throws SQLException {
+        String sql = "SELECT r.capacity, h.gender_policy FROM rooms r "
+                + "JOIN hostels h ON h.id = r.hostel_id WHERE r.id = ? FOR UPDATE";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, roomId);
             try (ResultSet results = statement.executeQuery()) {
                 if (!results.next()) {
                     throw new SQLException("Requested room not found.");
                 }
-                return results.getInt("capacity");
+                return new RoomPolicyInfo(results.getInt("capacity"), results.getString("gender_policy"));
             }
         }
     }
@@ -368,6 +386,9 @@ public class AdminDao {
     }
 
     private record RoomChangeDetails(long studentId, long currentRoomId, long requestedRoomId) {
+    }
+
+    private record RoomPolicyInfo(int capacity, String genderPolicy) {
     }
 
     public void reports() throws SQLException {

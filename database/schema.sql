@@ -4,7 +4,8 @@ USE hostelhub_db;
 CREATE TABLE IF NOT EXISTS students (
  id BIGINT PRIMARY KEY AUTO_INCREMENT, full_name VARCHAR(120) NOT NULL,
  registration_no VARCHAR(40) NOT NULL UNIQUE, email VARCHAR(160) NOT NULL UNIQUE,
- phone VARCHAR(30), password_hash VARCHAR(512) NOT NULL, active BOOLEAN NOT NULL DEFAULT TRUE,
+ phone VARCHAR(30), hostel_eligibility VARCHAR(20) NOT NULL DEFAULT 'ANY',
+ password_hash VARCHAR(512) NOT NULL, active BOOLEAN NOT NULL DEFAULT TRUE,
  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS admins (
@@ -75,12 +76,31 @@ CREATE TABLE IF NOT EXISTS allocation_history (
  FOREIGN KEY(student_id) REFERENCES students(id) ON DELETE RESTRICT,
  FOREIGN KEY(room_id) REFERENCES rooms(id) ON DELETE RESTRICT
 );
+CREATE TABLE IF NOT EXISTS leave_requests (
+ id BIGINT PRIMARY KEY AUTO_INCREMENT, student_id BIGINT NOT NULL,
+ start_date DATE NOT NULL, end_date DATE NOT NULL,
+ destination VARCHAR(200) NOT NULL, reason TEXT NOT NULL,
+ status ENUM('PENDING','APPROVED','REJECTED','CANCELLED','COMPLETED') NOT NULL DEFAULT 'PENDING',
+ admin_remarks TEXT, actual_return_date DATE NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, decided_at TIMESTAMP NULL,
+ FOREIGN KEY(student_id) REFERENCES students(id) ON DELETE RESTRICT,
+ CHECK(end_date >= start_date),
+ INDEX idx_leave_student(student_id, status),
+ INDEX idx_leave_status_end(status, end_date)
+);
 
 INSERT IGNORE INTO hostels(name,address,gender_policy) VALUES
- ('Maple House','North Campus, Block A','ANY'),('Cedar House','South Campus, Block C','ANY');
+ ('Maple House','North Campus, Block A','ANY'),
+ ('Cedar House','South Campus, Block C','ANY'),
+ ('Pine Boys Hostel','East Campus, Block B','BOYS'),
+ ('Willow Girls Hostel','West Campus, Block D','GIRLS');
 INSERT IGNORE INTO rooms(hostel_id,room_number,room_type,capacity)
  SELECT h.id,'101','DOUBLE',2 FROM hostels h WHERE h.name='Maple House';
 INSERT IGNORE INTO rooms(hostel_id,room_number,room_type,capacity)
  SELECT h.id,'102','TRIPLE',3 FROM hostels h WHERE h.name='Maple House';
 INSERT IGNORE INTO rooms(hostel_id,room_number,room_type,capacity)
  SELECT h.id,'201','DOUBLE',2 FROM hostels h WHERE h.name='Cedar House';
+INSERT IGNORE INTO rooms(hostel_id,room_number,room_type,capacity)
+ SELECT h.id,'B101','DOUBLE',2 FROM hostels h WHERE h.name='Pine Boys Hostel';
+INSERT IGNORE INTO rooms(hostel_id,room_number,room_type,capacity)
+ SELECT h.id,'G101','DOUBLE',2 FROM hostels h WHERE h.name='Willow Girls Hostel';

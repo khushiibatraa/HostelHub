@@ -2,13 +2,16 @@ package com.hostelhub;
 
 import com.hostelhub.config.DatabaseConnection;
 import com.hostelhub.dao.AdminDao;
+import com.hostelhub.model.LeaveRequest;
 import com.hostelhub.service.HostelService;
+import com.hostelhub.service.LeaveService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 import java.sql.*;
+import java.time.LocalDate;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -36,6 +39,7 @@ class DatabaseWorkflowIntegrationTest {
     @AfterEach void tearDown() throws Exception {
         try (Connection c = DatabaseConnection.getConnection()) {
             for (String sql : new String[]{
+                    "DELETE FROM leave_requests WHERE student_id IN (?,?)",
                     "DELETE FROM allocation_history WHERE allocation_id IN (SELECT id FROM allocations WHERE student_id IN (?,?))",
                     "DELETE FROM room_change_requests WHERE student_id IN (?,?)",
                     "DELETE FROM complaints WHERE student_id IN (?,?)",
@@ -115,6 +119,33 @@ class DatabaseWorkflowIntegrationTest {
         service.changeRequest(studentOne,roomTwo,"Need a quieter room");long change=scalar("SELECT id FROM room_change_requests WHERE student_id=?",studentOne);
         service.decideRoomChange(change,true,"Approved");assertEquals(roomTwo,scalar("SELECT room_id FROM allocations WHERE id=?",allocation));
         assertEquals("APPROVED",text("SELECT status FROM room_change_requests WHERE id=?",change));
+    }
+
+    @Test void hostelSeparationBlocksIncompatibleAllocationAndRoommateRequests() throws Exception {
+        service.assignHostelEligibility(studentOne, "BOYS");
+        service.assignHostelEligibility(studentTwo, "GIRLS");
+        try (Connection c = DatabaseConnection.getConnection();
+             PreparedStatement p = c.prepareStatement("UPDATE hostels SET gender_policy = 'GIRLS' WHERE id = ?")) {
+            p.setLong(1, hostelId);
+            p.executeUpdate();
+        }
+        assertThrows(SQLException.class, () -> service.request(studentOne, roomOne));
+        assertDoesNotThrow(() -> service.request(studentTwo, roomOne));
+
+        savePreferences(studentOne);
+        savePreferences(studentTwo);
+        assertThrows(SQLException.class, () -> service.sendRoommateRequest(studentOne, studentTwo));
+    }
+
+    @Test void leaveWorkflowSupportsApplyApproveAndReturn() throws Exception {
+        LeaveService leaveService = new LeaveService();
+        LeaveRequest created = leaveService.applyForLeave(
+                studentOne, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 3), "Home", "Break");
+        assertEquals(LeaveRequest.Status.PENDING, created.status());
+        leaveService.decideLeave(created.id(), true, "Approved");
+        assertEquals(1, leaveService.getOverdueLeaves(LocalDate.of(2026, 12, 4)).size());
+        leaveService.recordStudentReturn(studentOne, created.id(), LocalDate.of(2026, 12, 3));
+        assertEquals("COMPLETED", text("SELECT status FROM leave_requests WHERE id=?", created.id()));
     }
 
     private String text(String sql,long id)throws SQLException{try(Connection c=DatabaseConnection.getConnection();PreparedStatement p=c.prepareStatement(sql)){p.setLong(1,id);try(ResultSet r=p.executeQuery()){r.next();return r.getString(1);}}}

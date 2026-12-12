@@ -1,12 +1,15 @@
 package com.hostelhub.dao;
 
 import com.hostelhub.config.DatabaseConnection;
+import com.hostelhub.model.HostelPolicy;
 import com.hostelhub.service.HarmonyMatchService;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Database access for preferences, roommate requests, complaints and room changes. */
 public class StudentFeaturesDao {
@@ -35,9 +38,10 @@ public class StudentFeaturesDao {
 
     public void printPotentialRoommates(long studentId) throws SQLException {
         HarmonyMatchService scorer = new HarmonyMatchService();
+        String ownEligibility = findStudentEligibility(studentId);
         HarmonyMatchService.Preferences ownPreferences = findPreferences(studentId);
 
-        String sql = "SELECT s.id, s.full_name, p.sleep_schedule, p.study_habits, "
+        String sql = "SELECT s.id, s.full_name, s.hostel_eligibility, p.sleep_schedule, p.study_habits, "
                 + "p.wake_time, p.cleanliness, p.noise_preference "
                 + "FROM students s JOIN roommate_preferences p ON p.student_id = s.id "
                 + "WHERE s.active = TRUE AND s.id <> ? "
@@ -51,6 +55,10 @@ public class StudentFeaturesDao {
 
             try (ResultSet results = statement.executeQuery()) {
                 while (results.next()) {
+                    String otherEligibility = results.getString("hostel_eligibility");
+                    if (!HostelPolicy.areStudentsCompatibleForRoommate(ownEligibility, otherEligibility)) {
+                        continue;
+                    }
                     HarmonyMatchService.Preferences otherPreferences = new HarmonyMatchService.Preferences(
                             results.getString("sleep_schedule"),
                             results.getString("study_habits"),
@@ -62,6 +70,20 @@ public class StudentFeaturesDao {
                             ownPreferences, otherPreferences);
                     printMatch(results, ownPreferences, otherPreferences, report);
                 }
+            }
+        }
+    }
+
+    private String findStudentEligibility(long studentId) throws SQLException {
+        String sql = "SELECT hostel_eligibility FROM students WHERE id = ?";
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setLong(1, studentId);
+            try (ResultSet results = statement.executeQuery()) {
+                if (!results.next()) {
+                    throw new SQLException("Student not found.");
+                }
+                return results.getString("hostel_eligibility");
             }
         }
     }
@@ -127,7 +149,7 @@ public class StudentFeaturesDao {
 
     private void lockStudentsWithProfiles(Connection connection, long firstId, long secondId)
             throws SQLException {
-        String sql = "SELECT s.id FROM students s "
+        String sql = "SELECT s.id, s.hostel_eligibility FROM students s "
                 + "JOIN roommate_preferences p ON p.student_id = s.id "
                 + "WHERE s.active = TRUE AND s.id IN (?, ?) ORDER BY s.id FOR UPDATE";
 
@@ -135,13 +157,18 @@ public class StudentFeaturesDao {
             statement.setLong(1, Math.min(firstId, secondId));
             statement.setLong(2, Math.max(firstId, secondId));
             try (ResultSet results = statement.executeQuery()) {
-                int studentsFound = 0;
+                List<String> eligibilities = new ArrayList<>();
                 while (results.next()) {
-                    studentsFound++;
+                    eligibilities.add(results.getString("hostel_eligibility"));
                 }
-                if (studentsFound != 2) {
+                if (eligibilities.size() != 2) {
                     throw new SQLException(
                             "Both students need active accounts and HarmonyMatch profiles.");
+                }
+                if (!HostelPolicy.areStudentsCompatibleForRoommate(
+                        eligibilities.get(0), eligibilities.get(1))) {
+                    throw new SQLException(
+                            "Roommate requests are only allowed between students with matching hostel eligibility.");
                 }
             }
         }
@@ -259,7 +286,12 @@ public class StudentFeaturesDao {
                     throw new SQLException("That is already your current room.");
                 }
 
-                lockRequestedRoom(connection, requestedRoomId);
+                String studentEligibility = lockAndGetStudentEligibility(connection, studentId);
+                String requestedPolicy = lockRequestedRoomAndGetPolicy(connection, requestedRoomId);
+                if (!HostelPolicy.isHostelCompatible(studentEligibility, requestedPolicy)) {
+                    throw new SQLException("Hostel eligibility mismatch: student (" + studentEligibility
+                            + ") cannot request a room in a " + requestedPolicy + " hostel.");
+                }
                 insertRoomChangeRequest(connection, studentId,
                         currentRoomId, requestedRoomId, reason);
                 connection.commit();
@@ -284,14 +316,29 @@ public class StudentFeaturesDao {
         }
     }
 
-    private void lockRequestedRoom(Connection connection, long roomId) throws SQLException {
+    private String lockAndGetStudentEligibility(Connection connection, long studentId) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(
-                "SELECT id FROM rooms WHERE id = ? FOR UPDATE")) {
+                "SELECT hostel_eligibility FROM students WHERE id = ? FOR UPDATE")) {
+            statement.setLong(1, studentId);
+            try (ResultSet results = statement.executeQuery()) {
+                if (!results.next()) {
+                    throw new SQLException("Student not found.");
+                }
+                return results.getString("hostel_eligibility");
+            }
+        }
+    }
+
+    private String lockRequestedRoomAndGetPolicy(Connection connection, long roomId) throws SQLException {
+        String sql = "SELECT h.gender_policy FROM rooms r "
+                + "JOIN hostels h ON h.id = r.hostel_id WHERE r.id = ? FOR UPDATE";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, roomId);
             try (ResultSet results = statement.executeQuery()) {
                 if (!results.next()) {
                     throw new SQLException("Requested room not found.");
                 }
+                return results.getString("gender_policy");
             }
         }
     }

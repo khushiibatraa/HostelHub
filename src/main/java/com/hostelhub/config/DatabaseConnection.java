@@ -18,7 +18,7 @@ public final class DatabaseConnection {
         try (InputStream in = Files.exists(local) ? Files.newInputStream(local) : DatabaseConnection.class.getResourceAsStream("/db.properties")) {
             if (in != null) p.load(in);
         } catch (IOException e) { throw new IllegalStateException("Could not read database configuration", e); }
-        p.putIfAbsent("db.url", System.getenv().getOrDefault("HOSTELHUB_DB_URL", "jdbc:mysql://localhost:3306/hostelhub_db?serverTimezone=UTC"));
+        p.putIfAbsent("db.url", System.getenv().getOrDefault("HOSTELHUB_DB_URL", "jdbc:mysql://localhost:3306/hostelhub_db"));
         p.putIfAbsent("db.user", System.getenv().getOrDefault("HOSTELHUB_DB_USER", "root"));
         p.putIfAbsent("db.password", System.getenv().getOrDefault("HOSTELHUB_DB_PASSWORD", ""));
         return p;

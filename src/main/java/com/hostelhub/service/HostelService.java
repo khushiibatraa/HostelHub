@@ -6,6 +6,7 @@ import com.hostelhub.dao.AuthDao;
 import com.hostelhub.dao.RoomDao;
 import com.hostelhub.dao.StudentDao;
 import com.hostelhub.dao.StudentFeaturesDao;
+import com.hostelhub.model.HostelPolicy;
 
 import java.sql.SQLException;
 import java.util.Locale;
@@ -22,6 +23,11 @@ public class HostelService {
 
     public long register(String name, String registrationNumber, String email,
                          String phone, String password) throws SQLException {
+        return register(name, registrationNumber, email, phone, password, HostelPolicy.ANY);
+    }
+
+    public long register(String name, String registrationNumber, String email,
+                         String phone, String password, String hostelEligibility) throws SQLException {
         if (name == null || name.isBlank()
                 || registrationNumber == null || registrationNumber.isBlank()
                 || email == null || !email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
@@ -31,10 +37,11 @@ public class HostelService {
         if (password == null || password.length() < 8) {
             throw new IllegalArgumentException("Password must be at least 8 characters.");
         }
+        String normalizedEligibility = HostelPolicy.normalize(hostelEligibility);
 
         return studentDao.register(
                 name.trim(), registrationNumber.trim(),
-                email.trim().toLowerCase(Locale.ROOT), phone, password);
+                email.trim().toLowerCase(Locale.ROOT), phone, password, normalizedEligibility);
     }
 
     public long login(String username, String password) throws SQLException {
@@ -182,6 +189,10 @@ public class HostelService {
 
     public void deactivateStudent(long studentId) throws SQLException {
         adminDao.deactivateStudent(studentId);
+    }
+
+    public void assignHostelEligibility(long studentId, String eligibility) throws SQLException {
+        adminDao.assignHostelEligibility(studentId, HostelPolicy.normalize(eligibility));
     }
 
     public void hostels() throws SQLException {

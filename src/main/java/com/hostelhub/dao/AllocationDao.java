@@ -1,6 +1,7 @@
 package com.hostelhub.dao;
 
 import com.hostelhub.config.DatabaseConnection;
+import com.hostelhub.model.HostelPolicy;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -15,14 +16,17 @@ public class AllocationDao {
             connection.setAutoCommit(false);
 
             try {
-                lockActiveStudent(connection, studentId);
+                String studentEligibility = lockActiveStudent(connection, studentId);
                 makeSureStudentHasNoOpenRequest(connection, studentId);
 
-                // Lock the room row before checking occupancy. Other allocation
-                // requests for this room must wait until this transaction ends.
-                int capacity = lockRoomAndGetCapacity(connection, roomId);
+                // Lock the room row before checking occupancy and hostel policy.
+                RoomPolicyInfo roomInfo = lockRoomAndGetInfo(connection, roomId);
+                if (!HostelPolicy.isHostelCompatible(studentEligibility, roomInfo.genderPolicy())) {
+                    throw new SQLException("Hostel eligibility mismatch: student (" + studentEligibility
+                            + ") cannot request a room in a " + roomInfo.genderPolicy() + " hostel.");
+                }
                 int occupiedBeds = countApprovedAllocations(connection, roomId);
-                if (occupiedBeds >= capacity) {
+                if (occupiedBeds >= roomInfo.capacity()) {
                     throw new SQLException("Room is full.");
                 }
 
@@ -50,11 +54,15 @@ public class AllocationDao {
                 AllocationDetails allocation = lockPendingRequest(connection, requestId);
 
                 if (approve) {
-                    lockStudent(connection, allocation.studentId());
-                    int roomCapacity = lockRoomAndGetCapacity(connection, allocation.roomId());
+                    String studentEligibility = lockStudent(connection, allocation.studentId());
+                    RoomPolicyInfo roomInfo = lockRoomAndGetInfo(connection, allocation.roomId());
+                    if (!HostelPolicy.isHostelCompatible(studentEligibility, roomInfo.genderPolicy())) {
+                        throw new SQLException("Hostel eligibility mismatch: student (" + studentEligibility
+                                + ") cannot be approved for a " + roomInfo.genderPolicy() + " hostel.");
+                    }
                     int occupiedBeds = countApprovedAllocations(connection, allocation.roomId());
 
-                    if (occupiedBeds >= roomCapacity) {
+                    if (occupiedBeds >= roomInfo.capacity()) {
                         throw new SQLException("Room capacity has been reached.");
                     }
                     if (hasApprovedAllocation(connection, allocation.studentId())) {
@@ -73,26 +81,28 @@ public class AllocationDao {
         }
     }
 
-    private void lockActiveStudent(Connection connection, long studentId) throws SQLException {
-        String sql = "SELECT id FROM students WHERE id = ? AND active = TRUE FOR UPDATE";
+    private String lockActiveStudent(Connection connection, long studentId) throws SQLException {
+        String sql = "SELECT hostel_eligibility FROM students WHERE id = ? AND active = TRUE FOR UPDATE";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, studentId);
             try (ResultSet results = statement.executeQuery()) {
                 if (!results.next()) {
                     throw new SQLException("Student is not active.");
                 }
+                return results.getString("hostel_eligibility");
             }
         }
     }
 
-    private void lockStudent(Connection connection, long studentId) throws SQLException {
+    private String lockStudent(Connection connection, long studentId) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(
-                "SELECT id FROM students WHERE id = ? FOR UPDATE")) {
+                "SELECT hostel_eligibility FROM students WHERE id = ? FOR UPDATE")) {
             statement.setLong(1, studentId);
             try (ResultSet results = statement.executeQuery()) {
                 if (!results.next()) {
                     throw new SQLException("Student no longer exists.");
                 }
+                return results.getString("hostel_eligibility");
             }
         }
     }
@@ -112,15 +122,16 @@ public class AllocationDao {
         }
     }
 
-    private int lockRoomAndGetCapacity(Connection connection, long roomId) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(
-                "SELECT capacity FROM rooms WHERE id = ? FOR UPDATE")) {
+    private RoomPolicyInfo lockRoomAndGetInfo(Connection connection, long roomId) throws SQLException {
+        String sql = "SELECT r.capacity, h.gender_policy FROM rooms r "
+                + "JOIN hostels h ON h.id = r.hostel_id WHERE r.id = ? FOR UPDATE";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, roomId);
             try (ResultSet results = statement.executeQuery()) {
                 if (!results.next()) {
                     throw new SQLException("Room not found.");
                 }
-                return results.getInt("capacity");
+                return new RoomPolicyInfo(results.getInt("capacity"), results.getString("gender_policy"));
             }
         }
     }
@@ -314,5 +325,8 @@ public class AllocationDao {
     }
 
     private record AllocationDetails(long studentId, long roomId) {
+    }
+
+    private record RoomPolicyInfo(int capacity, String genderPolicy) {
     }
 }

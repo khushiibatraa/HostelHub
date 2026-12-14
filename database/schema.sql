@@ -1,13 +1,14 @@
-CREATE DATABASE IF NOT EXISTS hostelhub_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS hostelhub_db ;
 USE hostelhub_db;
 
 CREATE TABLE IF NOT EXISTS students (
- id BIGINT PRIMARY KEY AUTO_INCREMENT, full_name VARCHAR(120) NOT NULL,
+ id BIGINT NOT NULL PRIMARY KEY AUTO_INCREMENT, full_name VARCHAR(120) NOT NULL,
  registration_no VARCHAR(40) NOT NULL UNIQUE, email VARCHAR(160) NOT NULL UNIQUE,
  phone VARCHAR(30), hostel_eligibility VARCHAR(20) NOT NULL DEFAULT 'ANY',
  password_hash VARCHAR(512) NOT NULL, active BOOLEAN NOT NULL DEFAULT TRUE,
  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
+
 CREATE TABLE IF NOT EXISTS admins (
  id BIGINT PRIMARY KEY AUTO_INCREMENT, username VARCHAR(60) NOT NULL UNIQUE,
  password_hash VARCHAR(512) NOT NULL, active BOOLEAN NOT NULL DEFAULT TRUE,
@@ -23,7 +24,7 @@ CREATE TABLE IF NOT EXISTS rooms (
  UNIQUE(hostel_id, room_number), FOREIGN KEY(hostel_id) REFERENCES hostels(id) ON DELETE RESTRICT
 );
 CREATE TABLE IF NOT EXISTS allocations (
- id BIGINT PRIMARY KEY AUTO_INCREMENT, student_id BIGINT NOT NULL, room_id BIGINT NOT NULL,
+ id BIGINT NOT NULL PRIMARY KEY AUTO_INCREMENT, student_id BIGINT NOT NULL, room_id BIGINT NOT NULL,
  status ENUM('PENDING','APPROVED','REJECTED','CANCELLED','VACATED') NOT NULL DEFAULT 'PENDING',
  open_student_id BIGINT GENERATED ALWAYS AS (CASE WHEN status IN ('PENDING','APPROVED') THEN student_id ELSE NULL END) STORED,
  requested_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, decided_at TIMESTAMP NULL,
@@ -46,11 +47,11 @@ CREATE TABLE IF NOT EXISTS roommate_requests (
  pending_pair_low BIGINT GENERATED ALWAYS AS (CASE WHEN status='PENDING' THEN LEAST(sender_id,receiver_id) ELSE NULL END) STORED,
  pending_pair_high BIGINT GENERATED ALWAYS AS (CASE WHEN status='PENDING' THEN GREATEST(sender_id,receiver_id) ELSE NULL END) STORED,
  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
- FOREIGN KEY(sender_id) REFERENCES students(id) ON DELETE CASCADE,
- FOREIGN KEY(receiver_id) REFERENCES students(id) ON DELETE CASCADE,
+ 
  CHECK(sender_id <> receiver_id), INDEX idx_roommate_pair(sender_id,receiver_id,status),
  UNIQUE KEY uq_pending_roommate_pair(pending_pair_low,pending_pair_high)
 );
+
 CREATE TABLE IF NOT EXISTS complaints (
  id BIGINT PRIMARY KEY AUTO_INCREMENT, student_id BIGINT NOT NULL,
  category ENUM('Maintenance','Electrical','Plumbing','Cleanliness','Wi-Fi','Other') NOT NULL,
@@ -88,19 +89,3 @@ CREATE TABLE IF NOT EXISTS leave_requests (
  INDEX idx_leave_student(student_id, status),
  INDEX idx_leave_status_end(status, end_date)
 );
-
-INSERT IGNORE INTO hostels(name,address,gender_policy) VALUES
- ('Maple House','North Campus, Block A','ANY'),
- ('Cedar House','South Campus, Block C','ANY'),
- ('Pine Boys Hostel','East Campus, Block B','BOYS'),
- ('Willow Girls Hostel','West Campus, Block D','GIRLS');
-INSERT IGNORE INTO rooms(hostel_id,room_number,room_type,capacity)
- SELECT h.id,'101','DOUBLE',2 FROM hostels h WHERE h.name='Maple House';
-INSERT IGNORE INTO rooms(hostel_id,room_number,room_type,capacity)
- SELECT h.id,'102','TRIPLE',3 FROM hostels h WHERE h.name='Maple House';
-INSERT IGNORE INTO rooms(hostel_id,room_number,room_type,capacity)
- SELECT h.id,'201','DOUBLE',2 FROM hostels h WHERE h.name='Cedar House';
-INSERT IGNORE INTO rooms(hostel_id,room_number,room_type,capacity)
- SELECT h.id,'B101','DOUBLE',2 FROM hostels h WHERE h.name='Pine Boys Hostel';
-INSERT IGNORE INTO rooms(hostel_id,room_number,room_type,capacity)
- SELECT h.id,'G101','DOUBLE',2 FROM hostels h WHERE h.name='Willow Girls Hostel';

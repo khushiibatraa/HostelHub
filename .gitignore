@@ -1,0 +1,26 @@
+
+# Build files
+target/
+out/
+bin/
+*.class
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+
+# Database credentials
+src/main/resources/db.properties
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db

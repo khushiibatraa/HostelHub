@@ -10,49 +10,93 @@ USE hostelhub_db;
 -- ============================================================
 -- 1. HOSTELS (BOYS, GIRLS, ANY)
 -- ============================================================
-INSERT IGNORE INTO hostels (name, address, gender_policy) VALUES
- ('Maple House', 'North Campus, Block A', 'ANY'),
- ('Cedar House', 'South Campus, Block C', 'ANY'),
- ('Pine Boys Hostel', 'East Campus, Block B', 'BOYS'),
- ('Willow Girls Hostel', 'West Campus, Block D', 'GIRLS');
+INSERT INTO hostels (name, address, gender_policy)
+VALUES
+('Maple House', 'North Campus, Block A', 'ANY'),
+('Cedar House', 'South Campus, Block C', 'ANY'),
+('Pine Boys Hostel', 'East Campus, Block B', 'BOYS'),
+('Pearl Hostel', 'Campus Block H', 'BOYS'),
+('Jasmine Hostel', 'Campus Block I', 'BOYS'),
+('Tulip Hostel', 'Campus Block J', 'BOYS'),
+('Willow Girls Hostel', 'West Campus, Block D', 'GIRLS'),
+('Birch Hostel', 'Campus Block E', 'GIRLS'),
+('Summit Hostel', 'Campus Block F', 'GIRLS'),
+('Rose Girls Hostel', 'Campus Block G', 'GIRLS');
 
 -- ============================================================
 -- 2. ROOMS (linked to hostels)
 -- ============================================================
 INSERT IGNORE INTO rooms (hostel_id, room_number, room_type, capacity)
- SELECT id, '101', 'DOUBLE', 2 FROM hostels WHERE name = 'Maple House';
-INSERT IGNORE INTO rooms (hostel_id, room_number, room_type, capacity)
- SELECT id, '102', 'TRIPLE', 3 FROM hostels WHERE name = 'Maple House';
-INSERT IGNORE INTO rooms (hostel_id, room_number, room_type, capacity)
- SELECT id, '201', 'DOUBLE', 2 FROM hostels WHERE name = 'Cedar House';
-INSERT IGNORE INTO rooms (hostel_id, room_number, room_type, capacity)
- SELECT id, '202', 'TRIPLE', 3 FROM hostels WHERE name = 'Cedar House';
+VALUES
+-- MAPLE HOUSE
+((SELECT id FROM hostels WHERE name='Maple House'), 'A101', 'DOUBLE', 2),
+((SELECT id FROM hostels WHERE name='Maple House'), 'A102', 'TRIPLE', 3),
+((SELECT id FROM hostels WHERE name='Maple House'), 'A201', 'DOUBLE', 2),
+((SELECT id FROM hostels WHERE name='Maple House'), 'A202', 'SINGLE', 1),
 
-INSERT IGNORE INTO rooms (hostel_id, room_number, room_type, capacity)
- SELECT id, 'B101', 'DOUBLE', 2 FROM hostels WHERE name = 'Pine Boys Hostel';
-INSERT IGNORE INTO rooms (hostel_id, room_number, room_type, capacity)
- SELECT id, 'B102', 'TRIPLE', 3 FROM hostels WHERE name = 'Pine Boys Hostel';
-INSERT IGNORE INTO rooms (hostel_id, room_number, room_type, capacity)
- SELECT id, 'B103', 'DOUBLE', 2 FROM hostels WHERE name = 'Pine Boys Hostel';
-INSERT IGNORE INTO rooms (hostel_id, room_number, room_type, capacity)
- SELECT id, 'B201', 'TRIPLE', 3 FROM hostels WHERE name = 'Pine Boys Hostel';
-INSERT IGNORE INTO rooms (hostel_id, room_number, room_type, capacity)
- SELECT id, 'B202', 'SINGLE', 1 FROM hostels WHERE name = 'Pine Boys Hostel';
-INSERT IGNORE INTO rooms (hostel_id, room_number, room_type, capacity)
- SELECT id, 'B203', 'DOUBLE', 2 FROM hostels WHERE name = 'Pine Boys Hostel';
+-- CEDAR HOUSE
+((SELECT id FROM hostels WHERE name='Cedar House'), 'C101', 'DOUBLE', 2),
+((SELECT id FROM hostels WHERE name='Cedar House'), 'C102', 'TRIPLE', 3),
+((SELECT id FROM hostels WHERE name='Cedar House'), 'C201', 'DOUBLE', 2),
+((SELECT id FROM hostels WHERE name='Cedar House'), 'C202', 'SINGLE', 1),
 
-INSERT IGNORE INTO rooms (hostel_id, room_number, room_type, capacity)
- SELECT id, 'G101', 'DOUBLE', 2 FROM hostels WHERE name = 'Willow Girls Hostel';
-INSERT IGNORE INTO rooms (hostel_id, room_number, room_type, capacity)
- SELECT id, 'G102', 'TRIPLE', 3 FROM hostels WHERE name = 'Willow Girls Hostel';
-INSERT IGNORE INTO rooms (hostel_id, room_number, room_type, capacity)
- SELECT id, 'G103', 'DOUBLE', 2 FROM hostels WHERE name = 'Willow Girls Hostel';
-INSERT IGNORE INTO rooms (hostel_id, room_number, room_type, capacity)
- SELECT id, 'G201', 'TRIPLE', 3 FROM hostels WHERE name = 'Willow Girls Hostel';
-INSERT IGNORE INTO rooms (hostel_id, room_number, room_type, capacity)
- SELECT id, 'G202', 'SINGLE', 1 FROM hostels WHERE name = 'Willow Girls Hostel';
-INSERT IGNORE INTO rooms (hostel_id, room_number, room_type, capacity)
- SELECT id, 'G203', 'DOUBLE', 2 FROM hostels WHERE name = 'Willow Girls Hostel';
+-- PINE BOYS HOSTEL
+((SELECT id FROM hostels WHERE name='Pine Boys Hostel'), 'B101', 'DOUBLE', 2),
+((SELECT id FROM hostels WHERE name='Pine Boys Hostel'), 'B102', 'TRIPLE', 3),
+((SELECT id FROM hostels WHERE name='Pine Boys Hostel'), 'B103', 'DOUBLE', 2),
+((SELECT id FROM hostels WHERE name='Pine Boys Hostel'), 'B201', 'TRIPLE', 3),
+((SELECT id FROM hostels WHERE name='Pine Boys Hostel'), 'B202', 'SINGLE', 1),
+((SELECT id FROM hostels WHERE name='Pine Boys Hostel'), 'B203', 'DOUBLE', 2),
+
+-- WILLOW GIRLS HOSTEL
+((SELECT id FROM hostels WHERE name='Willow Girls Hostel'), 'G101', 'DOUBLE', 2),
+((SELECT id FROM hostels WHERE name='Willow Girls Hostel'), 'G102', 'TRIPLE', 3),
+((SELECT id FROM hostels WHERE name='Willow Girls Hostel'), 'G103', 'DOUBLE', 2),
+((SELECT id FROM hostels WHERE name='Willow Girls Hostel'), 'G201', 'TRIPLE', 3),
+((SELECT id FROM hostels WHERE name='Willow Girls Hostel'), 'G202', 'SINGLE', 1),
+((SELECT id FROM hostels WHERE name='Willow Girls Hostel'), 'G203', 'DOUBLE', 2),
+
+-- BIRCH HOSTEL
+((SELECT id FROM hostels WHERE name='Birch Hostel'), 'D101', 'DOUBLE', 2),
+((SELECT id FROM hostels WHERE name='Birch Hostel'), 'D102', 'TRIPLE', 3),
+((SELECT id FROM hostels WHERE name='Birch Hostel'), 'D103', 'SINGLE', 1),
+((SELECT id FROM hostels WHERE name='Birch Hostel'), 'D201', 'DOUBLE', 2),
+((SELECT id FROM hostels WHERE name='Birch Hostel'), 'D202', 'TRIPLE', 3),
+
+-- SUMMIT HOSTEL
+((SELECT id FROM hostels WHERE name='Summit Hostel'), 'E101', 'DOUBLE', 2),
+((SELECT id FROM hostels WHERE name='Summit Hostel'), 'E102', 'TRIPLE', 3),
+((SELECT id FROM hostels WHERE name='Summit Hostel'), 'E103', 'SINGLE', 1),
+((SELECT id FROM hostels WHERE name='Summit Hostel'), 'E201', 'DOUBLE', 2),
+((SELECT id FROM hostels WHERE name='Summit Hostel'), 'E202', 'TRIPLE', 3),
+
+-- ROSE GIRLS HOSTEL
+((SELECT id FROM hostels WHERE name='Rose Girls Hostel'), 'F101', 'DOUBLE', 2),
+((SELECT id FROM hostels WHERE name='Rose Girls Hostel'), 'F102', 'TRIPLE', 3),
+((SELECT id FROM hostels WHERE name='Rose Girls Hostel'), 'F103', 'SINGLE', 1),
+((SELECT id FROM hostels WHERE name='Rose Girls Hostel'), 'F201', 'DOUBLE', 2),
+((SELECT id FROM hostels WHERE name='Rose Girls Hostel'), 'F202', 'TRIPLE', 3),
+
+-- PEARL HOSTEL
+((SELECT id FROM hostels WHERE name='Pearl Hostel'), 'H101', 'DOUBLE', 2),
+((SELECT id FROM hostels WHERE name='Pearl Hostel'), 'H102', 'TRIPLE', 3),
+((SELECT id FROM hostels WHERE name='Pearl Hostel'), 'H103', 'SINGLE', 1),
+((SELECT id FROM hostels WHERE name='Pearl Hostel'), 'H201', 'DOUBLE', 2),
+((SELECT id FROM hostels WHERE name='Pearl Hostel'), 'H202', 'TRIPLE', 3),
+
+-- JASMINE HOSTEL
+((SELECT id FROM hostels WHERE name='Jasmine Hostel'), 'I101', 'DOUBLE', 2),
+((SELECT id FROM hostels WHERE name='Jasmine Hostel'), 'I102', 'TRIPLE', 3),
+((SELECT id FROM hostels WHERE name='Jasmine Hostel'), 'I103', 'SINGLE', 1),
+((SELECT id FROM hostels WHERE name='Jasmine Hostel'), 'I201', 'DOUBLE', 2),
+((SELECT id FROM hostels WHERE name='Jasmine Hostel'), 'I202', 'TRIPLE', 3),
+
+-- TULIP HOSTEL
+((SELECT id FROM hostels WHERE name='Tulip Hostel'), 'J101', 'DOUBLE', 2),
+((SELECT id FROM hostels WHERE name='Tulip Hostel'), 'J102', 'TRIPLE', 3),
+((SELECT id FROM hostels WHERE name='Tulip Hostel'), 'J103', 'SINGLE', 1),
+((SELECT id FROM hostels WHERE name='Tulip Hostel'), 'J201', 'DOUBLE', 2),
+((SELECT id FROM hostels WHERE name='Tulip Hostel'), 'J202', 'TRIPLE', 3);
 
 -- ============================================================
 -- 3. STUDENTS (56 students: 26 BOYS, 26 GIRLS, 4 ANY; 2 inactive)
@@ -355,3 +399,4 @@ INSERT INTO leave_requests (student_id, start_date, end_date, destination, reaso
 INSERT INTO leave_requests (student_id, start_date, end_date, destination, reason, status, admin_remarks, actual_return_date)
  SELECT id, '2026-12-17', '2026-12-22', 'Kolkata', 'Home visit', 'PENDING', NULL, NULL FROM students WHERE registration_no = '2026AI153'
  AND NOT EXISTS (SELECT 1 FROM leave_requests WHERE student_id = students.id);
+

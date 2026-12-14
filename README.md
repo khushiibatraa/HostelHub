@@ -89,6 +89,7 @@ Reports include:
 - Leave and overdue leave analytics.
 
 Java Stream operations used include:
+
 `stream()`, `filter()`, `map()`, `sorted()`, `distinct()`, and `Collectors.groupingBy()`.
 
 ### 8. Generics and CSV File Handling
@@ -142,9 +143,12 @@ HostelHub follows a layered architecture:
 Make sure the following are installed:
 
 - Java Development Kit (JDK) 21.
-- Apache Maven 3.9 or newer.
 - MySQL 8.
 - MySQL Workbench (recommended for database setup).
+- MySQL Connector/J 9.5.0.
+- VS Code, IntelliJ IDEA, or Eclipse.
+
+Maven 3.9 or newer can be used for Maven-based builds and testing.
 
 ## ⚙️ Database Setup
 
@@ -198,6 +202,14 @@ Alternatively, configure these environment variables:
 
 **Security note:** Never upload your actual `db.properties` file or database password to GitHub. Keep the local credentials file excluded through `.gitignore`.
 
+### 4. Verify MySQL Connector/J
+
+Ensure the MySQL Connector/J JAR is available inside the project:
+
+`lib/mysql-connector-j-9.5.0.jar`
+
+This library is required for JDBC connectivity.
+
 ## 🚀 Build and Run
 
 ### 1. Clone the Repository
@@ -208,39 +220,61 @@ git clone YOUR_GITHUB_REPOSITORY_URL
 
 ### 2. Open the Project
 
-Open the cloned project in IntelliJ IDEA, Eclipse, or VS Code.
+Open the extracted HostelHub project in VS Code, IntelliJ IDEA, or Eclipse.
 
-### 3. Build the Project
+For VS Code, open the integrated terminal in the project root directory.
 
-```powershell
-mvn clean package
-```
+### 3. Compile the Project
+
+Ensure that the Java source files have been compiled into:
+
+`target/classes`
+
+If the project has not already been compiled, build it using your configured Java build setup before executing the application.
 
 ### 4. Set Up the First Administrator
 
-Run:
+After configuring MySQL and compiling the project, open the terminal in the project root directory.
+
+Execute the following command in Windows PowerShell:
 
 ```powershell
-mvn exec:java -Dexec.args="--setup-admin"
+java -cp "target/classes;lib/mysql-connector-j-9.5.0.jar" com.hostelhub.Main --setup-admin
 ```
 
-Choose an administrator username and password with at least 12 characters.
+This command launches the initial administrator setup process.
 
-Passwords are stored using salted PBKDF2 hashing and are not hardcoded. Running the setup again with an existing username does not reset its password.
+- An initial administrator account is created in the MySQL `admins` table.
+- The setup process displays the initial administrator username and password.
+- The password is stored using salted PBKDF2 hashing.
+- Keep the generated credentials secure because they are required to access the Admin Portal.
+- Run the setup only when an initial administrator needs to be created in that database.
+
+**Important:**
+- The administrator account is stored in the MySQL database, not in the GitHub repository.
+- Each developer using a separate local database must create their own initial administrator.
+- Running the setup again with an existing username does not reset its password.
+- Never commit administrator credentials to GitHub.
 
 ### 5. Run the Application
 
+After successful administrator setup, execute:
+
 ```powershell
-mvn exec:java -Dexec.mainClass="com.hostelhub.Main"
+java -cp "target/classes;lib/mysql-connector-j-9.5.0.jar" com.hostelhub.Main
 ```
 
-Students can register through the Student Portal.
+The HostelHub main menu will appear in the terminal.
 
-Allocation requests remain pending until an administrator reviews and approves them.
+- Students can register and log in through the Student Portal.
+- Administrators can log in using the credentials created during the initial setup.
+- Allocation requests remain pending until an administrator reviews and approves them.
+
+**Note:** The above commands use Windows PowerShell classpath syntax. They assume that compiled classes are available in `target/classes` and the MySQL Connector/J JAR is available at the specified location.
 
 ## 🧪 Testing
 
-Run the JUnit tests using:
+Run the JUnit tests using Maven:
 
 ```powershell
 mvn test
@@ -280,6 +314,9 @@ HostelHub/
 ├── database/
 │   └── schema.sql
 │
+├── lib/
+│   └── mysql-connector-j-9.5.0.jar
+│
 ├── src/
 │   ├── main/
 │   │   ├── java/
@@ -301,6 +338,9 @@ HostelHub/
 │       └── java/
 │           └── com/hostelhub/
 │               └── JUnit test files
+│
+├── target/
+│   └── classes/
 │
 ├── .gitignore
 ├── pom.xml

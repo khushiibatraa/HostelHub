@@ -1,0 +1,10 @@
+id,student_id,category,status,description,admin_response
+9,60,Wi-Fi,SUBMITTED,The Wi-Fi isnt working properly in our hostel,
+8,32,Wi-Fi,SUBMITTED,Router disconnects every evening in Willow Girls Hostel,
+7,29,Electrical,IN_PROGRESS,Ceiling fan making noise in G102,Electrician scheduled today
+6,5,Other,REJECTED,Request for extra study chair in common room,Common room already at seating limit
+5,53,Maintenance,SUBMITTED,Window latch loose in Maple 101,
+4,31,Cleanliness,RESOLVED,Corridor dustbin needs daily clearing,Housekeeping schedule updated
+3,27,Electrical,RESOLVED,Study lamp socket not working in G101,Replaced faulty socket
+2,3,Plumbing,IN_PROGRESS,Bathroom tap leaking in room B102,Plumber assigned for tomorrow morning
+1,1,Wi-Fi,SUBMITTED,Weak Wi-Fi signal on 2nd floor Pine Boys Hostel,

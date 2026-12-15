@@ -1,0 +1,10 @@
+
+full_name,registration_no,email,phone,hostel_eligibility,password_hash
+Aman Sharma,STU101,aman@gmail.com,9876543210,ANY,REPLACE_WITH_VALID_HASH
+Priya Verma,STU102,priya@gmail.com,9876543211,ANY,REPLACE_WITH_VALID_HASH
+Rahul Singh,STU103,rahul@gmail.com,9876543212,ANY,REPLACE_WITH_VALID_HASH
+Simran Kaur,STU104,simran@gmail.com,9876543213,ANY,REPLACE_WITH_VALID_HASH
+Arjun Mehta,STU105,arjun@gmail.com,9876543214,ANY,REPLACE_WITH_VALID_HASH
+Neha Kapoor,STU106,neha@gmail.com,9876543215,ANY,REPLACE_WITH_VALID_HASH
+Karan Malhotra,STU107,karan@gmail.com,9876543216,ANY,REPLACE_WITH_VALID_HASH
+Ananya Gupta,STU108,ananya@gmail.com,9876543217,ANY,REPLACE_WITH_VALID_HASH

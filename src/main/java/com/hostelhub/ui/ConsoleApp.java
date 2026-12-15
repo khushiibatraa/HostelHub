@@ -201,31 +201,32 @@ public final class ConsoleApp {
         safe(() -> { if (!service.adminLogin(user, password)) System.out.println("Invalid admin credentials."); else adminDashboard(); });
     }
 
-    private void adminDashboard() {
-        while (true) {
-            System.out.println("\n================ ADMIN DASHBOARD ================\n"
-                    + "1. Dashboard statistics\n2. Manage students\n3. Manage hostels\n"
-                    + "4. Manage rooms\n5. Allocation requests\n6. Manage complaints\n"
-                    + "7. Room change requests\n8. Reports & Analytics\n"
-                    + "9. Multithreading demonstration\n"
-                    + "10. Producer-consumer / Executor demonstration\n"
-                    + "11. Manage leave requests\n12. CSV Import / Export\n13. Logout");
-            int choice = number("Enter your choice: ");
-            if (choice == 1) safe(service::adminDashboard);
-            else if (choice == 2) studentAdminMenu();
-            else if (choice == 3) hostelMenu();
-            else if (choice == 4) roomMenu();
-            else if (choice == 5) allocationMenu();
-            else if (choice == 6) complaintMenu();
-            else if (choice == 7) roomChangeMenu();
-            else if (choice == 8) reportsMenu();
-            else if (choice == 9) capacityDemo();
-            else if (choice == 10) producerConsumerDemo();
-            else if (choice == 11) leaveAdminMenu();
-            else if (choice == 12) csvMenu();
-            else if (choice == 13) return; else System.out.println("Invalid choice.");
-        }
+
+private void adminDashboard() {
+    while (true) {
+        System.out.println("\n================ ADMIN DASHBOARD ================\n"
+                + "1. Dashboard statistics\n2. Manage students\n3. Manage hostels\n"
+                + "4. Manage rooms\n5. Allocation requests\n6. Manage complaints\n"
+                + "7. Room change requests\n8. Reports & Analytics\n"
+                + "9. Manage leave requests\n10. CSV Import / Export\n11. Logout");
+
+        int choice = number("Enter your choice: ");
+
+        if (choice == 1) safe(service::adminDashboard);
+        else if (choice == 2) studentAdminMenu();
+        else if (choice == 3) hostelMenu();
+        else if (choice == 4) roomMenu();
+        else if (choice == 5) allocationMenu();
+        else if (choice == 6) complaintMenu();
+        else if (choice == 7) roomChangeMenu();
+        else if (choice == 8) reportsMenu();
+        else if (choice == 9) leaveAdminMenu();
+        else if (choice == 10) csvMenu();
+        else if (choice == 11) return;
+        else System.out.println("Invalid choice.");
     }
+}
+
 
     private void studentAdminMenu() {
         while (true) {
